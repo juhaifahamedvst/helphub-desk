@@ -29,8 +29,9 @@ def numbers(text: str) -> set[str]:
 
 def without_money(draft: str) -> str:
     """Drop each sentence about money back: letters.py writes them. Leaving out can't add a lie."""
-    sentences = re.split(r"(?<=[.!?])\s+", draft)
-    return " ".join(one for one in sentences if not MONEY_BACK.search(one))
+    sentences = re.split(r"(?<=[.!?])(\s+)", draft)  # keeps the gaps, so paragraphs stay
+    pairs = zip(sentences[::2], [*sentences[1::2], ""], strict=True)
+    return "".join(one + gap for one, gap in pairs if not MONEY_BACK.search(one)).strip()
 
 
 def problems(draft: str, facts: Iterable[str]) -> list[str]:
