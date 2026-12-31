@@ -1,0 +1,40 @@
+{
+  "note": "All of it is invented. Today is Thursday 10 February 2028.",
+  "orders": [
+    ["HH-2028-0510233", "HH-4471", "router HX-5500", "shipped on Tuesday 8 February, expected on Friday 11 February"],
+    ["HH-2028-0511874", "HH-5208", "SIM card", "delivered on Monday 7 February"],
+    ["HH-2028-0512460", "HH-6120", "mesh extender MX-200", "delayed at the warehouse, new day: Tuesday 15 February"],
+    ["HH-2028-0513901", "HH-7789", "SIM card", "cancelled on Thursday 3 February, at the customer's request"],
+    ["HH-2028-0514422", "HH-8814", "router HX-5500", "delivered on Wednesday 9 February"],
+    ["HH-2028-0520117", "HH-2096", "router HX-5500", "packed, leaves the warehouse on Friday 11 February, expected on Monday 14 February"],
+    ["HH-2028-0521655", "HH-4938", "mesh extender MX-200", "nobody was at home twice, back at our warehouse since Tuesday 8 February"],
+    ["HH-2028-0522841", "HH-9012", "network switch SW-8", "delivered on Tuesday 8 February"],
+    ["HH-2028-0523390", "HH-1583", "SIM card", "shipped on Wednesday 9 February, expected on Saturday 12 February"]
+  ],
+  "lines": [
+    ["HH-4471", "internet", "outage in this area since 07:40 today, fix expected by 14:00"],
+    ["HH-6120", "mobile", "repair of a mast nearby: mobile data is slow today, fix expected by 18:00"],
+    ["HH-3307", "internet", "works now. There was an outage from Tuesday 1 February 08:00 to Friday 4 February 10:00"],
+    ["HH-2096", "internet", "works now. Planned work tonight from 23:00 to 03:00"],
+    ["HH-3750", "mobile", "outage in this area since 09:20 today, fix expected by 17:30"],
+    ["HH-6604", "internet", "works now. There was an outage from Thursday 3 February 06:00 to Saturday 5 February 20:00"]
+  ],
+  "bills": [
+    ["B-81044", "HH-4471", [["Home internet 100", 2900], ["Home internet 100", 2900], ["Router rental", 300]]],
+    ["B-81071", "HH-5208", [["Mobile 20 GB", 1500], ["Home internet 500", 4500]]],
+    ["B-81102", "HH-6120", [["Mobile 20 GB", 1500], ["Mobile 20 GB", 1500], ["Extender rental", 400]]],
+    ["B-81130", "HH-3307", [["Home internet 500", 4500], ["Late payment fee", 500]]],
+    ["B-81155", "HH-7789", [["Business internet 1000", 12000], ["Business internet 1000", 12000]]],
+    ["B-81190", "HH-8814", [["Home internet 100", 2900], ["Mobile 20 GB", 1500], ["Roaming pack", 900], ["Roaming pack", 900]]],
+    ["B-82013", "HH-2096", [["Home internet 500", 4500], ["Home internet 500", 4500], ["Router rental", 300]]],
+    ["B-82047", "HH-3750", [["Mobile 5 GB", 800], ["Mobile 5 GB", 800], ["International calls", 640]]],
+    ["B-82090", "HH-4938", [["Home internet 100", 2900], ["Mobile 50 GB", 2200]]],
+    ["B-82115", "HH-6604", [["Home internet 100", 2900], ["Engineer visit", 3500], ["Engineer visit", 3500]]],
+    ["B-82131", "HH-9012", [["Business internet 1000", 12000], ["Business internet 1000", 12000], ["Fixed address", 1000]]],
+    ["B-82160", "HH-1583", [["Home internet 500", 4500], ["Late payment fee", 500]]]
+  ],
+  "requests": [
+    ["R-81190-4", "B-81190", 4, "Monday 7 February", "waiting for a team lead"],
+    ["R-82115-3", "B-82115", 3, "Friday 4 February", "waiting for a team lead"]
+  ]
+}
