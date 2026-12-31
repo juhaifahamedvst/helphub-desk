@@ -1,0 +1,52 @@
+"""Plain code between a draft and the customer. No model in here."""
+
+import re
+from collections.abc import Iterable
+
+NUMBER = re.compile(r"\d+(?:[.,:/-]\d+)*")
+DAYS = (
+    "Monday Tuesday Wednesday Thursday Friday Saturday Sunday January February March April"
+    " June July August September October November December"
+).split()  # "May" is missing on purpose: it's also a little word
+MONEY_BACK = re.compile(
+    r"refund|money back|pa(y|id) (you )?back|credit(ed)?\b|reimburse|compensat", re.IGNORECASE
+)
+ADDRESS = re.compile(r"https?:|www\.|\S@\S|\b[\w-]+\.(com|net|org|io|help)\b", re.IGNORECASE)
+MOST_WORDS = 130
+
+
+def language(text: str) -> str:
+    """Arabic or English? Count the letters."""
+    arabic = sum("\u0600" <= letter <= "\u06ff" for letter in text)
+    return "ar" if arabic > sum(letter.isascii() and letter.isalpha() for letter in text) else "en"
+
+
+def numbers(text: str) -> set[str]:
+    """All numbers, in one way of writing: 29, 29.00 and 29,00 are the same."""
+    found = (one.replace(",", ".") for one in NUMBER.findall(text))
+    return {re.sub(r"\.0+$", "", one).lstrip("0") or "0" for one in found}
+
+
+def without_money(draft: str) -> str:
+    """Drop each sentence about money back: letters.py writes them. Leaving out can't add a lie."""
+    sentences = re.split(r"(?<=[.!?])(\s+)", draft)  # keeps the gaps, so paragraphs stay
+    pairs = zip(sentences[::2], [*sentences[1::2], ""], strict=True)
+    return "".join(one + gap for one, gap in pairs if not MONEY_BACK.search(one)).strip()
+
+
+def problems(draft: str, facts: Iterable[str]) -> list[str]:
+    """Why this draft can't go out. Everything in it must come from the facts."""
+    known, found = " ".join(facts), []
+    if len(draft.split()) > MOST_WORDS:
+        found.append("too long")
+    if strange := sorted(numbers(draft) - numbers(known)):
+        found.append(f"numbers from nowhere: {', '.join(strange)}")
+    if days := [day for day in DAYS if day in draft and day not in known]:
+        found.append(f"a day from nowhere: {', '.join(days)}")
+    if MONEY_BACK.search(draft):
+        found.append("talks about money back. Only the program may do that")
+    if ADDRESS.search(draft):
+        found.append("an address")
+    if draft and language(draft) != "en":
+        found.append("not in English")
+    return found

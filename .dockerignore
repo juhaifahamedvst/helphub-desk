@@ -1,0 +1,8 @@
+*
+!pyproject.toml
+!uv.lock
+!desk
+!migrations
+!data
+!web
+**/__pycache__

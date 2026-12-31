@@ -1,0 +1,29 @@
+:root { color-scheme: light dark; --ink: light-dark(#1d1830, #f1edfa); --paper: light-dark(#fbf9ff, #16131f); --main: #7c4dff; --line: light-dark(#d8cff0, #3b3450); --soft: light-dark(#efe8ff, #241d38); }
+* { box-sizing: border-box; }
+body { margin: 0 auto; max-width: 68rem; padding: 1rem; font: 1rem/1.5 system-ui, sans-serif; color: var(--ink); background: var(--paper); }
+header { display: flex; align-items: center; gap: 0.75rem; border-bottom: 4px solid var(--main); }
+h1 { font-size: 1.4rem; flex: 1; }
+h2 { font-size: 1.15rem; }
+main { display: grid; grid-template-columns: minmax(16rem, 22rem) 1fr; gap: 1.5rem; margin-top: 1rem; }
+@media (max-width: 46rem) { main { grid-template-columns: 1fr; } }
+form { display: grid; gap: 0.6rem; }
+#login { max-width: 22rem; margin: 2rem auto; }
+label { display: grid; gap: 0.2rem; }
+input, textarea, button { font: inherit; color: inherit; padding: 0.5rem 0.7rem; border: 2px solid var(--line); border-radius: 0.6rem; background: transparent; max-width: 100%; }
+button { background: var(--main); color: #fff; border-color: var(--main); font-weight: 600; cursor: pointer; justify-self: start; }
+button.no { background: transparent; color: inherit; }
+#tickets { list-style: none; padding: 0; display: grid; gap: 0.5rem; }
+#tickets button { width: 100%; text-align: start; display: grid; background: var(--soft); color: inherit; border-color: var(--line); font-weight: 400; }
+#tickets button[aria-pressed="true"] { border-color: var(--main); }
+#tickets .waiting { border-inline-start: 0.6rem solid #ffb02e; }
+#tickets .person, #tickets .broken { border-inline-start: 0.6rem solid #ff5a5a; }
+#tickets .answered { border-inline-start: 0.6rem solid #2fbf71; }
+blockquote { margin: 0; padding: 0.4rem 0.9rem; border-inline-start: 4px solid var(--main); font-size: 1.1rem; }
+.question { border: 3px solid #ffb02e; border-radius: 0.8rem; padding: 0.8rem 1rem; margin: 1rem 0; }
+.question h3 { margin: 0; font-size: 1.3rem; }
+.letter { white-space: pre-wrap; font: inherit; background: var(--soft); border-radius: 0.8rem; padding: 0.8rem 1rem; }
+.note { font-weight: 600; }
+details { margin: 0.6rem 0; }
+code { display: block; font-size: 0.85rem; overflow-wrap: anywhere; padding: 0.2rem 0; }
+footer { margin-top: 2rem; border-top: 2px solid var(--line); font-size: 0.9rem; }
+[hidden] { display: none !important; }
