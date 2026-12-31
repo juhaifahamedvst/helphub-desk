@@ -60,6 +60,8 @@ async def work_on(db: Db, notes: Db, graph: Team, ticket: DictRow) -> None:
         steps = graph.astream(start, thread(number), stream_mode="updates", durability="sync")
         async for step in steps:
             for name in step:
+                if name == "__metadata__":  # a step from before a crash that isn't done again
+                    continue
                 name = "waits for a team lead" if name == "__interrupt__" else name
                 await notes.execute("INSERT INTO steps VALUES (DEFAULT, %s, %s)", (number, name))
     now = await graph.aget_state(thread(number))

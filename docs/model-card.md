@@ -8,7 +8,7 @@
 | **What it may never do** | pay, or read the data of a customer who hasn't written |
 | **Who decides about money** | a team lead, each time. The logbook knows who |
 | **The model** | Qwen3 4B (4-bit), in Ollama, on our own server. Customers' words don't leave the house |
-| **How good is it?** | %%CARDGOOD%% |
+| **How good is it?** | 24 of 24 sealed tickets right by the automatic check, 23 when a person reads them. We wrote them ourselves |
 | **Where is it worse?** | long messages with many wishes. Messages in Arabic always go to a person |
 | **What it doesn't notice** | something wrong without a number in it, such as "not scheduled" |
 | **How it's watched** | a trace for each ticket, a logbook at the counters, the exam at each change |

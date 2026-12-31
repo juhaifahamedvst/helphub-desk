@@ -28,7 +28,7 @@ def make() -> None:
         command = [*DB, "pg_dump", "-U", "postgres", "-Fc", "--compress=zstd:3", "helphub"]
         subprocess.run(command, check=True, stdout=out)
     size, seconds = file.stat().st_size / 1e6, time.perf_counter() - started
-    print(f"{file.name}: {size:.0f} MB in {seconds:.0f} s")
+    print(f"{file.name}: {size:.2f} MB in {seconds:.0f} s")
 
 
 def test() -> bool:
