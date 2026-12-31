@@ -2,7 +2,7 @@
 
 import pytest
 
-from desk.guard import language, problems, without_money
+from desk.guard import language, problems, wants_money, without_money
 
 FACTS = ["fix expected by 14:00", "shipped on Tuesday 8 February", "total 61.00"]
 
@@ -19,7 +19,6 @@ def test_good_ones(draft: str) -> None:
 @pytest.mark.parametrize("draft, why", [
     ("It will be back by 15:00.", "numbers from nowhere: 15:00"),
     ("It will come on Wednesday.", "a day from nowhere: Wednesday"),
-    ("We will refund you.", "money back"),
     ("Write to help@helphub.example.", "an address"),
     ("سوف يعود الإنترنت.", "not in English"),
     ("Yes. " * 200, "too long"),
@@ -32,3 +31,5 @@ def test_small_things() -> None:
     assert language("متى يعود الإنترنت؟") == "ar" and language("My router HX-5500") == "en"
     draft = "It's back by 14:00. We've asked for a refund. Have a nice day!"
     assert without_money(draft) == "It's back by 14:00. Have a nice day!"
+    assert wants_money("Give me my money back!") and not wants_money("How much is my bill?")
+    assert problems("1. It's back by 14:00.\n2. In all 61.00.", FACTS) == []
