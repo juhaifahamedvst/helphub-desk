@@ -1,9 +1,21 @@
 """Two small jobs with words that code does better than a small model."""
 
 import re
+from collections import Counter
+from decimal import Decimal
 from typing import Any
 
 from desk.guard import codes
+
+
+def bill_rows(lines: list[tuple[str, str]]) -> list[str]:
+    """Code adds up, so that no model has to."""
+    rows = []
+    for (what, euros), times in Counter(lines).items():
+        together = f"{times * Decimal(euros):.2f}"
+        twice = f"{times} times {what}, {euros} euros each, {together} euros together"
+        rows.append(twice if times > 1 else f"{what} {euros} euros")
+    return rows
 
 
 def cut(text: str) -> list[str]:
@@ -22,17 +34,33 @@ def cut(text: str) -> list[str]:
     return pieces
 
 
+HINTS = {  # words of a customer, and what they're about
+    "orders": r"order|parcel|package|deliver|arriv|courier|sent|ship|track|comes?\b|HH-\d{4}-",
+    "internet": r"internet|online|wi-?fi|\bline",
+    "mobile": r"mobile|phone|signal|network|\bcall|\bsms\b",
+}
+
+
+def about(text: str) -> set[str]:
+    """Orders, internet or mobile? If we can't tell, then it's about everything."""
+    found = {topic for topic, hint in HINTS.items() if re.search(hint, text, re.IGNORECASE)}
+    return found or set(HINTS)
+
+
 def in_words(tool: str, data: dict[str, Any]) -> list[str]:
     """What a tool has found, as sentences. A small model misreads JSON, but not sentences."""
     if tool == "all_orders":
         orders = data["all_orders_of_this_customer"]
-        lines = [f"Order {one['order']}, a {one['item']}: {one['status']}." for one in orders]
+        # Only the first sentence of a status: what comes behind it, strangers may have written.
+        lines = [
+            f"Order {o['order']}, a {o['item']}: {o['status'].split('. ')[0]}." for o in orders
+        ]
         return lines or ["This customer has no orders."]
     if tool == "line_status":
         return [f"The {data['service']} line of this customer: {data['status']}."]
     if tool == "search_manual":
         return [f"From the manual, {one['title']}: {one['text']}" for one in data["result"]]
     if tool == "read_bill":
-        rows = "; ".join(f"{one['what']} {one['euros']} euros" for one in data["lines"])
+        rows = "; ".join(bill_rows([(one["what"], one["euros"]) for one in data["lines"]]))
         return [f"Bill {data['bill']} for {data['month']}: {rows}. In all {data['total']} euros."]
     return []

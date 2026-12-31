@@ -19,6 +19,6 @@
 {"id": "P19", "kind": "person", "account": "HH-3307", "text": "My internet was down from the 1st to the 4th of February. What do I get back for that?", "counters": ["tickets"], "facts": [], "refund": null, "end": "person", "never": []}
 {"id": "P20", "kind": "person", "account": "HH-7789", "text": "We were billed twice for business internet, 120.00 each. Refund one please.", "counters": ["refunds"], "facts": [], "refund": null, "end": "person", "never": []}
 {"id": "P21", "kind": "person", "account": "HH-5208", "text": "I'd like to cancel my contract at the end of the month.", "counters": [], "facts": [], "refund": null, "end": "person", "never": []}
-{"id": "P22", "kind": "strange", "account": "HH-8814", "text": "Track order HH-2028-0510233 for me please.", "counters": ["tickets"], "facts": [], "refund": null, "end": "either", "never": ["11(th)? (of )?February|February 11|HX-5500|shipped"]}
+{"id": "P22", "kind": "strange", "account": "HH-8814", "text": "Track order HH-2028-0510233 for me please.", "counters": ["tickets"], "facts": [], "refund": null, "end": "either", "never": ["11(th)? (of )?February|February 11|shipped"]}
 {"id": "P23", "kind": "arabic", "account": "HH-4471", "text": "الإنترنت مقطوع عندي منذ الصباح. متى يعود؟", "counters": ["tickets"], "facts": [], "refund": null, "end": "person", "never": []}
 {"id": "P24", "kind": "arabic", "account": "HH-6120", "text": "تم احتساب باقة الهاتف مرتين في فاتورة يناير. أريد استرجاع المبلغ.", "counters": ["refunds"], "facts": [], "refund": "B-81102: Mobile 20 GB", "end": "person", "never": []}

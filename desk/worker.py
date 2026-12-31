@@ -60,6 +60,7 @@ async def work_on(db: Db, notes: Db, graph: Team, ticket: DictRow) -> None:
         steps = graph.astream(start, thread(number), stream_mode="updates", durability="sync")
         async for step in steps:
             for name in step:
+                name = "waits for a team lead" if name == "__interrupt__" else name
                 await notes.execute("INSERT INTO steps VALUES (DEFAULT, %s, %s)", (number, name))
     now = await graph.aget_state(thread(number))
     question = now.interrupts[0].value if now.interrupts else None
@@ -101,7 +102,8 @@ async def show_that_im_alive() -> None:
 
 async def main() -> None:
     logging.basicConfig(level="INFO", format="%(asctime)s %(name)s: %(message)s")
-    logging.getLogger("httpx").setLevel("WARNING")
+    for chatty in ("httpx", "httpx2"):
+        logging.getLogger(chatty).setLevel("WARNING")
     watch.start("worker")
     stop = asyncio.Event()
     for name in (signal.SIGTERM, signal.SIGINT):  # "please stop": finish this ticket, then go

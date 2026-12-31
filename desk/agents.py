@@ -13,7 +13,7 @@ from desk.guard import about_the_double
 from desk.settings import settings
 from desk.states import ONLY_A_PERSON
 from desk.tools import tools_for
-from desk.words import cut, in_words
+from desk.words import about, cut, in_words
 
 SERVICES = ["internet", "mobile"]
 WHO = ["tickets", "refunds", "manual", "person", "nothing"]
@@ -52,7 +52,8 @@ WRITE = """You write replies for HelpHub's support desk. You get one question of
 the facts that our team has looked up for it. Answer it in friendly, simple English, in one to three
 sentences.
 - Use only the facts. Copy numbers, days, times and codes exactly.
-- Leave out all facts that the question doesn't ask about.
+- Leave out all facts that the question doesn't ask about. The customer can't see the facts: never
+  mention that there are any.
 - If the facts don't answer the question, say that we don't know it. If an order isn't in the facts,
   say that we can't find it among this customer's orders.
 - Never write about refunds or money back. The program adds that by itself.
@@ -120,7 +121,8 @@ def what_the_tools_said(messages: Sequence[BaseMessage]) -> Finding:
         if not isinstance(message, ToolMessage) or message.status != "success":
             continue
         data = message.artifact["structured_content"] if message.artifact else {}
-        found["facts"] += in_words(str(message.name), data)
+        new = in_words(str(message.name), data)
+        found["facts"] += [fact for fact in new if fact not in found["facts"]]
         if message.name == "read_bill" and "refunds_asked_before" in data:
             found["earlier"] = data["refunds_asked_before"]
         elif message.name == "propose_refund" and data["state"] == ONLY_A_PERSON:
@@ -132,16 +134,20 @@ def what_the_tools_said(messages: Sequence[BaseMessage]) -> Finding:
     return found
 
 
-def head_start(who: str, quote: str) -> list[dict[str, Any]]:
+def head_start(who: str, quote: str, text: str) -> list[dict[str, Any]]:
     """What each agent always needs. Code does that at once, and never forgets it."""
-    calls: dict[str, list[tuple[str, dict[str, Any]]]] = {
-        "tickets": [("all_orders", {}), *(("line_status", {"service": s}) for s in SERVICES)],
-        "refunds": [("read_bill", {})],
-        "manual": [("search_manual", {"question": quote})],
-    }
+    calls: list[tuple[str, dict[str, Any]]] = []
+    if who == "tickets":
+        topics = about(quote)
+        calls += [("all_orders", {})] if "orders" in topics else []
+        calls += [("line_status", {"service": s}) for s in SERVICES if s in topics]
+    elif who == "refunds":
+        calls = [("read_bill", {})]
+    else:  # "How can I avoid it?" only makes sense together with the rest of the message
+        calls = [("search_manual", {"question": words}) for words in dict.fromkeys((quote, text))]
     return [
         {"name": name, "args": args, "id": f"start{n}", "type": "tool_call"}
-        for n, (name, args) in enumerate(calls[who])
+        for n, (name, args) in enumerate(calls)
     ]
 
 
@@ -149,7 +155,7 @@ async def look(ticket: int, account: str, text: str, part: Part) -> tuple[Findin
     """One counter, one wish. A model only wakes up where something has to be decided."""
     who = part["who"]
     tools = {tool.name: tool for tool in await tools_for(who, who, ticket, account)}
-    calls = head_start(who, part["quote"])
+    calls = head_start(who, part["quote"], text)
     words = f"The customer's message:\n{text}\n\nYour part of it:\n{part['quote']}"
     messages: list[Any] = [HumanMessage(words), AIMessage("", tool_calls=calls)]
     messages += [await tools[call["name"]].ainvoke(call) for call in calls]
