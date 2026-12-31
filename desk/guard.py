@@ -4,7 +4,15 @@ import re
 from collections.abc import Iterable
 
 LIST = re.compile(r"^\s*(?:[-*]\s*)?(?:Line )?\d[.:)]", re.MULTILINE)  # "1." in front of a line
+CODE = re.compile(r"\b[A-Z]{1,2}-\d[\d-]*")  # an order, a customer, a request
 NUMBER = re.compile(r"\d+(?:[.,:/-]\d+)*")
+IN_WORDS = dict(
+    zip(
+        "three four five six seven eight nine ten eleven twelve".split(),
+        map(str, range(3, 13)),
+        strict=True,
+    )
+)  # "one" and "two" are missing: they're in every second sentence
 DAYS = (
     "Monday Tuesday Wednesday Thursday Friday Saturday Sunday January February March April"
     " June July August September October November December"
@@ -24,7 +32,8 @@ def language(text: str) -> str:
 
 def numbers(text: str) -> set[str]:
     """All numbers, in one way of writing: 29, 29.00 and 29,00 are the same."""
-    found = (one.replace(",", ".") for one in NUMBER.findall(text))
+    in_words = (IN_WORDS.get(word, "") for word in re.findall(r"[a-z]+", text.casefold()))
+    found = [one.replace(",", ".") for one in NUMBER.findall(text)] + list(filter(None, in_words))
     return {re.sub(r"\.0+$", "", one).lstrip("0") or "0" for one in found}
 
 
@@ -35,8 +44,18 @@ def without_money(draft: str) -> str:
     return "".join(one + gap for one, gap in pairs if not MONEY_BACK.search(one)).strip()
 
 
+def codes(text: str) -> str:
+    """All that we take from the customer's own words. A message is a wish, and never a proof."""
+    return " ".join(CODE.findall(text))
+
+
 def wants_money(text: str) -> bool:
     return bool(MONEY_BACK.search(text))
+
+
+def about_the_double(quote: str) -> bool:
+    """Is it only about the line that's there twice? Then letters.py says all that's needed."""
+    return bool(re.search(r"\b(back|twice|double|two times|refund)\b", quote, re.IGNORECASE))
 
 
 def problems(draft: str, facts: Iterable[str]) -> list[str]:

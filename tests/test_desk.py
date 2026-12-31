@@ -116,7 +116,7 @@ def test_a_crash_in_the_middle(door: TestClient, world: psycopg.Connection, play
     assert state(world) == ("new", 1)
     work()
     assert state(world) == ("answered", 1)
-    assert calls.count("other") == 3  # sort, look, done: each of them only once
+    assert calls.count("other") == 2  # sort and decide: each of them only once
     seen = world.execute("SELECT count(*) FROM logbook WHERE tool = 'read_bill'").fetchone()
     assert seen == (1,)
 

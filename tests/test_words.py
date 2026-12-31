@@ -15,6 +15,10 @@ def test_one_piece_for_each_wish() -> None:
         "I've paid twice in January!",
         "Help me.",
     ]
+    assert cut("Where is it? Order HH-2028-0510233. Thanks a lot!") == [
+        "Where is it? Order HH-2028-0510233.",
+        "Thanks a lot!",
+    ]
     assert cut("What are the name and the password?") == ["What are the name and the password?"]
 
 

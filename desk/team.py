@@ -94,7 +94,11 @@ def why_a_person(state: State) -> list[str]:
         reasons.append("the customer wants money back")
     if not state["draft"] and not money:
         reasons.append("there's no reply")
-    facts = [state["text"], money, *(fact for f in state["findings"] for fact in f["facts"])]
+    facts = [
+        guard.codes(state["text"]),
+        money,
+        *(fact for f in state["findings"] for fact in f["facts"]),
+    ]
     return reasons + guard.problems(state["draft"], facts)
 
 

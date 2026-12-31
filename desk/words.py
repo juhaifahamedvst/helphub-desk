@@ -3,6 +3,8 @@
 import re
 from typing import Any
 
+from desk.guard import codes
+
 
 def cut(text: str) -> list[str]:
     """The message in pieces: at each full stop, and at an "and" with a sentence on both sides."""
@@ -15,6 +17,8 @@ def cut(text: str) -> list[str]:
                 pieces.append(left)
                 begin = found.end()
         pieces.append(sentence[begin:])
+        if len(pieces) > 1 and codes(pieces[-1]) and len(pieces[-1].split()) < 4:
+            pieces[-2:] = [" ".join(pieces[-2:])]  # "Order HH-…" belongs to the sentence before
     return pieces
 
 
