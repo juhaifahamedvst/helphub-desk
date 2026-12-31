@@ -1,21 +1,21 @@
 """The people of the team who are models: one sorts, three look things up, one writes."""
 
+import json
 from collections.abc import Sequence
-from typing import Any, Literal, NotRequired, TypedDict
+from typing import Any, NotRequired, TypedDict
 
 from langchain.agents import create_agent
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, ToolMessage
 from langchain_ollama import ChatOllama
-from pydantic import BaseModel, Field
 
 from desk.counters.refunds import ONLY_A_PERSON
-from desk.facts import in_words, left_over
 from desk.settings import settings
 from desk.tools import tools_for
+from desk.words import cut, in_words
 
+WHO = ["tickets", "refunds", "manual", "person", "nothing"]
 SORT = """You sort the messages that customers send to HelpHub, a company for home internet and
-mobile phones. Cut the message into its wishes. For each wish, copy the customer's words, and choose
-who takes care of it:
+mobile phones. The message is cut into numbered pieces. For each piece, choose who takes care of it:
 
 tickets: where an order or a parcel is; internet or mobile that doesn't work or is slow right now
 refunds: what's on a bill, what a month costs, a fee, charged twice, money asked for earlier
@@ -23,8 +23,15 @@ manual: how something works, what to do, what the rules are: router, Wi-Fi, SIM 
 person: ending a contract, a death, money for the days of an outage, a threat, everything else
 nothing: a greeting, a thank you, a story around it. There's no wish in it
 
-Most messages have only one wish. The answer has this form:
-{"parts": [{"quote": "the customer's words", "who": "tickets"}]}"""
+Read the whole message first. A question goes to the same one as the sentence that it's about."""
+EXAMPLES = [  # for a small model, three examples are worth more than ten rules
+    ("human", "1: I ordered a TV box in May.\n2: Where is it?\n3: Thanks a lot!"),
+    ("ai", '{"1": "tickets", "2": "tickets", "3": "nothing"}'),
+    ("human", "1: My phone is dead today.\n2: What's happening?\n3: how do I block a number?"),
+    ("ai", '{"1": "tickets", "2": "tickets", "3": "manual"}'),
+    ("human", "1: In May, I paid too much.\n2: Why is that?\n3: I want to leave you!"),
+    ("ai", '{"1": "refunds", "2": "refunds", "3": "person"}'),
+]
 JOBS = {
     "tickets": """You look things up for HelpHub's support desk. You never talk to the customer.
 1. If it's about an order or a parcel, call all_orders.
@@ -50,14 +57,9 @@ sentences.
 - No greeting and no signature."""
 
 
-class Part(BaseModel):
-    # Ollama writes the fields in the order of the alphabet: first the quote, then the choice.
+class Part(TypedDict):
+    who: str
     quote: str
-    who: Literal["tickets", "manual", "refunds", "person", "nothing"]
-
-
-class Parts(BaseModel):
-    parts: list[Part] = Field(min_length=1, max_length=4)
 
 
 class Finding(TypedDict):
@@ -90,15 +92,21 @@ def used(step: str, messages: Sequence[BaseMessage]) -> list[Used]:
 
 
 async def sort(text: str) -> tuple[list[Part], list[Used]]:
-    form = model(format=Parts.model_json_schema())
-    answer = await form.ainvoke([("system", SORT), ("human", text)])
-    parts, calls = Parts.model_validate_json(answer.text).parts, used("sort", [answer])
-    if forgotten := left_over(text, [part.quote for part in parts]):
-        answer = await form.ainvoke([("system", SORT), ("human", forgotten)])
-        parts += Parts.model_validate_json(answer.text).parts
-        calls += used("sort again", [answer])
-    wishes = [part for part in parts if part.who != "nothing"]
-    return wishes or [Part(quote=text, who="person")], calls
+    """Code cuts, the model only chooses. The form has a field for each piece: none is forgotten."""
+    pieces = {str(number): piece for number, piece in enumerate(cut(text), 1)}
+    fields = {number: {"type": "string", "enum": WHO} for number in pieces}
+    form = model(format={"type": "object", "properties": fields, "required": list(fields)})
+    message = "\n".join(f"{number}: {piece}" for number, piece in pieces.items())
+    answer = await form.ainvoke([("system", SORT), *EXAMPLES, ("human", message)])
+    choices = json.loads(answer.text)
+    parts: dict[str, Part] = {}
+    for number, piece in pieces.items():
+        if (who := choices[number]) in parts:
+            parts[who]["quote"] += f" {piece}"
+        else:
+            parts[who] = Part(who=who, quote=piece)
+    parts.pop("nothing", None)
+    return list(parts.values()) or [Part(who="person", quote=text)], used("sort", [answer])
 
 
 def what_the_tools_said(messages: Sequence[BaseMessage]) -> Finding:
@@ -122,13 +130,13 @@ def what_the_tools_said(messages: Sequence[BaseMessage]) -> Finding:
 
 async def look(ticket: int, account: str, text: str, part: Part) -> tuple[Finding, list[Used]]:
     """One agent, one counter, one wish."""
-    tools = await tools_for(part.who, part.who, ticket, account)
-    agent = create_agent(model(), tools, system_prompt=JOBS[part.who])
-    words = f"The customer's message:\n{text}\n\nYour part of it:\n{part.quote}"
+    tools = await tools_for(part["who"], part["who"], ticket, account)
+    agent = create_agent(model(), tools, system_prompt=JOBS[part["who"]])
+    words = f"The customer's message:\n{text}\n\nYour part of it:\n{part['quote']}"
     result = await agent.ainvoke({"messages": [HumanMessage(words)]}, {"recursion_limit": 12})
     found = what_the_tools_said(result["messages"])
-    found |= {"who": part.who, "quote": part.quote}
-    return found, used(part.who, result["messages"])
+    found["who"], found["quote"] = part["who"], part["quote"]
+    return found, used(part["who"], result["messages"])
 
 
 async def write(findings: Sequence[Finding]) -> tuple[str, list[Used]]:
