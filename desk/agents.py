@@ -8,8 +8,8 @@ from langchain.agents import create_agent
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, ToolMessage
 from langchain_ollama import ChatOllama
 
-from desk.counters.refunds import ONLY_A_PERSON
 from desk.settings import settings
+from desk.states import ONLY_A_PERSON
 from desk.tools import tools_for
 from desk.words import cut, in_words
 

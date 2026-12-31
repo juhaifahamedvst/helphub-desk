@@ -1,6 +1,6 @@
 """Bring one exact image to the server, and go back by yourself if it isn't well.
 
-uv run python scripts/deploy.py ghcr.io/you/helphub-desk@sha256:…
+uv run python scripts/deploy.py ghcr.io/you/helphub-desk/app@sha256:…
 uv run python scripts/deploy.py --back
 """
 

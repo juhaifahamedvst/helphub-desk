@@ -11,10 +11,9 @@ from pydantic import Field
 
 from desk.counters.common import counter, note, run
 from desk.db import pool
+from desk.states import ONLY_A_PERSON, WAITING
 
 MOST = 100_00  # cents. Above that, no program even proposes it
-ONLY_A_PERSON = "only a person can decide this"
-WAITING = "waiting for a team lead"
 Number = Annotated[int, Field(description="The number of the line on the bill")]
 Reason = Annotated[str, Field(max_length=200, description="One short sentence for the team lead")]
 

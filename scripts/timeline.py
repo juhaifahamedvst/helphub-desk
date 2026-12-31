@@ -37,7 +37,7 @@ def main() -> None:
     ):
         rows = [one for one in shown if one["trace"] == trace]
         begin = min(one["start"] for one in rows)
-        whole = max(one["start"] + one["seconds"] for one in rows) - begin
+        whole = max(one["start"] + one["seconds"] for one in rows) - begin + 0.001
         print(f"trace {trace[:8]}, {whole:.1f} s")
         for one in rows:
             left = round((one["start"] - begin) / whole * WIDTH)
