@@ -10,6 +10,7 @@ import asyncio
 import logging
 import signal
 import tempfile
+import time
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +22,7 @@ from psycopg.rows import DictRow, dict_row
 from psycopg.types.json import Jsonb
 
 from desk import agents, team, watch
+from desk.forget import forget
 from desk.loop import run
 from desk.settings import settings
 
@@ -58,8 +60,11 @@ async def work_on(db: Db, notes: Db, graph: Team, ticket: DictRow) -> None:
         steps = graph.astream(start, thread(number), stream_mode="updates", durability="sync")
         async for step in steps:
             for name in step:
+                name = "waits for a team lead" if name == "__interrupt__" else name
                 await notes.execute("INSERT INTO steps VALUES (DEFAULT, %s, %s)", (number, name))
     now = await graph.aget_state(thread(number))
+    if not (now.interrupts or "end" in now.values):
+        raise LookupError("the graph has stopped, but not at an end. Was a step renamed?")
     question = now.interrupts[0].value if now.interrupts else None
     state = "waiting" if question else {"reply": "answered"}.get(now.values["end"], "person")
     await db.execute(
@@ -99,7 +104,8 @@ async def show_that_im_alive() -> None:
 
 async def main() -> None:
     logging.basicConfig(level="INFO", format="%(asctime)s %(name)s: %(message)s")
-    logging.getLogger("httpx").setLevel("WARNING")
+    for chatty in ("httpx", "httpx2"):
+        logging.getLogger(chatty).setLevel("WARNING")
     watch.start("worker")
     stop = asyncio.Event()
     for name in (signal.SIGTERM, signal.SIGINT):  # "please stop": finish this ticket, then go
@@ -111,13 +117,17 @@ async def main() -> None:
     db = await connect(where, autocommit=True, row_factory=dict_row)
     notes = await connect(where, autocommit=True, row_factory=dict_row)
     async with graph_db, db, notes:
-        graph = team.build(AsyncPostgresSaver(graph_db))
+        saver = AsyncPostgresSaver(graph_db)
+        graph, cleaned = team.build(saver), 0.0
         await agents.model().ainvoke("Say hi.")  # wakes the model up before we count as ready
         alive = asyncio.create_task(show_that_im_alive())
         log.info("ready, version %s", settings().version)
         while not stop.is_set():
             if not await one_ticket(db, notes, graph):
                 await asyncio.sleep(1)
+            if time.monotonic() - cleaned > 3600:
+                log.info("forgot %s old tickets", await forget(db, saver))
+                cleaned = time.monotonic()
         alive.cancel()
     log.info("stopped")
 

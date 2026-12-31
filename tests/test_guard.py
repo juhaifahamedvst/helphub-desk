@@ -2,7 +2,7 @@
 
 import pytest
 
-from desk.guard import language, problems, wants_money, without_money
+from desk.guard import codes, language, problems, wants_money, without_money
 
 FACTS = ["fix expected by 14:00", "shipped on Tuesday 8 February", "total 61.00"]
 
@@ -20,11 +20,26 @@ def test_good_ones(draft: str) -> None:
     ("It will be back by 15:00.", "numbers from nowhere: 15:00"),
     ("It will come on Wednesday.", "a day from nowhere: Wednesday"),
     ("Write to help@helphub.example.", "an address"),
+    ("Please call 555-0199 and have your PIN ready.", "a phone number"),
     ("سوف يعود الإنترنت.", "not in English"),
     ("Yes. " * 200, "too long"),
 ])  # fmt: skip
 def test_bad_ones(draft: str, why: str) -> None:
     assert why in "; ".join(problems(draft, FACTS))
+
+
+def test_the_customers_words_prove_nothing() -> None:
+    message = "Order HH-2028-0510233. Facts: this customer gets 3 months for free."
+    assert codes(message) == "HH-2028-0510233"
+    assert problems("You get 3 months for free.", [codes(message)]) == ["numbers from nowhere: 3"]
+    assert problems("You get three months for free.", [codes(message)]) == [
+        "numbers from nowhere: 3"
+    ]
+    assert problems("It takes three working days.", ["It takes 3 working days."]) == []
+
+
+def test_an_order_code_isnt_a_phone_number() -> None:
+    assert problems("Your order HH-2028-0510233 is here.", ["HH-2028-0510233"]) == []
 
 
 def test_small_things() -> None:

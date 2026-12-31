@@ -14,7 +14,7 @@ x-program: &program
 
 x-counter: &counter
   <<: *program
-  networks: [data, counters]
+  networks: [shelves, counters]
   healthcheck: # a counter that says "401, no pass" is a healthy one
     test: ["CMD", "python", "-c", "import httpx, sys; sys.exit(httpx.post('http://127.0.0.1:8000/mcp').status_code >= 500)"]
     interval: 5s
@@ -35,7 +35,7 @@ services:
     image: postgres:19.0
     environment: { POSTGRES_PASSWORD: "${OWNER_PASSWORD}", POSTGRES_DB: helphub }
     volumes: ["desk:/var/lib/postgresql"]
-    networks: [data]
+    networks: [shelves, desk, entrance] # the only one that's in three of them
     stop_grace_period: 60s
     restart: unless-stopped
     healthcheck:
@@ -68,7 +68,7 @@ services:
       REFUNDS_PASSWORD: ${REFUNDS_PASSWORD}
       WORKER_PASSWORD: ${WORKER_PASSWORD}
       DOOR_PASSWORD: ${DOOR_PASSWORD}
-    networks: [data]
+    networks: [shelves]
     depends_on: { db: { condition: service_healthy } }
 
   tickets:
@@ -95,7 +95,7 @@ services:
       DESK_PRIVATE: ${DESK_PRIVATE}
       MODEL_HOST: http://model:11434
       MODEL_THREADS: ${MODEL_THREADS:-0}
-    networks: [data, counters, thinking]
+    networks: [desk, counters, thinking]
     stop_grace_period: 300s # longer than the longest ticket
     healthcheck: # the worker touches this file every five seconds, as soon as the model is awake
       test: ["CMD", "python", "-c", "import os, sys, time; sys.exit(time.time() - os.path.getmtime('/tmp/worker-alive') > 30)"]
@@ -117,7 +117,7 @@ services:
       SECRET: ${SECRET}
       SECURE_COOKIE: ${SECURE_COOKIE:-true}
     ports: ["127.0.0.1:8091:8000"]
-    networks: [data, outside]
+    networks: [entrance, outside]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
       interval: 5s
@@ -129,10 +129,13 @@ services:
     command: ["tunnel", "--no-autoupdate", "--url", "http://door:8000"]
     networks: [outside]
 
-networks: # an internal network has no way out to the internet, and no way in
-  data: { internal: true }
-  counters: { internal: true }
-  thinking: { internal: true }
+# Programs only see those that share a network with them. An internal one has no way out to the internet.
+networks:
+  shelves: { internal: true } # the counters and the database
+  desk: { internal: true } # the worker and the database
+  entrance: { internal: true } # the door and the database
+  counters: { internal: true } # the worker and the counters
+  thinking: { internal: true } # the worker and the model
   outside:
 
 volumes:

@@ -15,10 +15,13 @@ Question = Annotated[str, Field(description="The customer's question, in a few E
 SEARCH = """
 WITH asked AS (SELECT unnest(tsvector_to_array(to_tsvector('english', %s))) AS word),
 known AS (SELECT word, ln(sum(count(*)) OVER () / count(*)) AS worth
-          FROM sections, unnest(words) AS word GROUP BY word)  -- a rare word is worth more
-SELECT id, title, body FROM sections JOIN asked ON word = ANY(words) JOIN known USING (word)
-GROUP BY id, title, body
-ORDER BY sum(worth * CASE WHEN word = ANY(title_words) THEN 2 ELSE 1 END) DESC, id LIMIT 2"""
+          FROM sections, unnest(words) AS word GROUP BY word),  -- a rare word is worth more
+found AS (SELECT id, title, body,
+                 sum(worth * CASE WHEN word = ANY(title_words) THEN 2 ELSE 1 END) AS points
+          FROM sections JOIN asked ON word = ANY(words) JOIN known USING (word)
+          GROUP BY id, title, body)
+SELECT id, title, body FROM found  -- the second one only if it fits nearly as well
+WHERE points > 0.7 * (SELECT max(points) FROM found) ORDER BY points DESC, id LIMIT 2"""
 
 mcp = counter("manual", "HelpHub's manual: how things work, and what the rules are.")
 
@@ -31,7 +34,7 @@ class Section(TypedDict):
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
 def search_manual(question: Question) -> list[Section]:
-    """Find the two sections of the manual that fit best. For how-to questions, rules and fees."""
+    """Find the section of the manual that fits best. For how-to questions, rules and fees."""
     note("manual", "search_manual", "manual:read")
     with pool("manual").connection() as db:
         rows = db.execute(SEARCH, (question,)).fetchall()

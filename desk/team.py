@@ -79,7 +79,7 @@ async def look(state: Task) -> State:
 
 async def write(state: State) -> State:
     with watch.step("write", ticket=state["ticket"]):
-        draft, used = await agents.write(state["findings"])
+        draft, used = await agents.write(state["text"], state["findings"])
         return {"draft": guard.without_money(draft), "used": used}
 
 
@@ -94,7 +94,11 @@ def why_a_person(state: State) -> list[str]:
         reasons.append("the customer wants money back")
     if not state["draft"] and not money:
         reasons.append("there's no reply")
-    facts = [state["text"], money, *(fact for f in state["findings"] for fact in f["facts"])]
+    facts = [
+        guard.codes(state["text"]),
+        money,
+        *(fact for f in state["findings"] for fact in f["facts"]),
+    ]
     return reasons + guard.problems(state["draft"], facts)
 
 

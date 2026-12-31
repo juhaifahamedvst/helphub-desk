@@ -23,6 +23,7 @@ mobile phones.
 When you've looked up everything, answer each question of the customer, in friendly, simple English,
 in at most 90 words.
 - Use only what the tools told you. Copy numbers, days, times and codes exactly.
+- Leave out all facts that the customer doesn't ask about.
 - If they don't answer something, say that we don't know it. If an order isn't in all_orders, say
   that we can't find it among this customer's orders.
 - Never write about refunds or money back. The program adds that by itself.
@@ -58,7 +59,7 @@ async def answer(ticket: int, account: str, text: str) -> dict[str, Any]:
         so_far = [*result["messages"], HumanMessage(NUDGE)]  # words without a deed: remind it once
     draft = guard.without_money(draft)
     reasons = [found["trouble"]] if "trouble" in found else []
-    reasons += guard.problems(draft, [text, money, *found["facts"]])
+    reasons += guard.problems(draft, [guard.codes(text), money, *found["facts"]])
     if gave_up:
         reasons.append("the agent has handed it over")
     if guard.wants_money(text) and not money:
