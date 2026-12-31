@@ -3,6 +3,7 @@
 import re
 from collections.abc import Iterable
 
+LIST = re.compile(r"^\s*(?:[-*]\s*)?(?:Line )?\d[.:)]", re.MULTILINE)  # "1." in front of a line
 NUMBER = re.compile(r"\d+(?:[.,:/-]\d+)*")
 DAYS = (
     "Monday Tuesday Wednesday Thursday Friday Saturday Sunday January February March April"
@@ -28,10 +29,14 @@ def numbers(text: str) -> set[str]:
 
 
 def without_money(draft: str) -> str:
-    """Drop each sentence about money back: letters.py writes them. Leaving out can't add a lie."""
+    """Drop each sentence about money back: letters.py writes them. Leaving out adds no lie."""
     sentences = re.split(r"(?<=[.!?])(\s+)", draft)  # keeps the gaps, so paragraphs stay
     pairs = zip(sentences[::2], [*sentences[1::2], ""], strict=True)
     return "".join(one + gap for one, gap in pairs if not MONEY_BACK.search(one)).strip()
+
+
+def wants_money(text: str) -> bool:
+    return bool(MONEY_BACK.search(text))
 
 
 def problems(draft: str, facts: Iterable[str]) -> list[str]:
@@ -39,12 +44,10 @@ def problems(draft: str, facts: Iterable[str]) -> list[str]:
     known, found = " ".join(facts), []
     if len(draft.split()) > MOST_WORDS:
         found.append("too long")
-    if strange := sorted(numbers(draft) - numbers(known)):
+    if strange := sorted(numbers(LIST.sub("", draft)) - numbers(known)):
         found.append(f"numbers from nowhere: {', '.join(strange)}")
     if days := [day for day in DAYS if day in draft and day not in known]:
         found.append(f"a day from nowhere: {', '.join(days)}")
-    if MONEY_BACK.search(draft):
-        found.append("talks about money back. Only the program may do that")
     if ADDRESS.search(draft):
         found.append("an address")
     if draft and language(draft) != "en":
