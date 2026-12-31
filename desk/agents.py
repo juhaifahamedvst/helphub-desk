@@ -50,9 +50,9 @@ You've already searched once. Now decide:
 }
 
 
-WRITE = """You write replies for HelpHub's support desk. You get a customer's message, one question out
-of it, and the facts that our team has looked up for this question. Answer only this question, in
-friendly, simple English, in one to three sentences.
+WRITE = """You write replies for HelpHub's support desk. You get a customer's message, one question
+out of it, and the facts that our team has looked up for this question. Answer only this question,
+in friendly, simple English, in one to three sentences.
 - Use only the facts. Copy numbers, days, times and codes exactly.
 - Leave out all facts that the question doesn't ask about.
 - If the facts don't answer the question, say that we don't know it. If an order isn't in the facts,
