@@ -58,7 +58,7 @@ async def answer(ticket: int, account: str, text: str) -> dict[str, Any]:
         so_far = [*result["messages"], HumanMessage(NUDGE)]  # words without a deed: remind it once
     draft = guard.without_money(draft)
     reasons = [found["trouble"]] if "trouble" in found else []
-    reasons += guard.problems(draft, [text, money, *found["facts"]])
+    reasons += guard.problems(draft, [guard.codes(text), money, *found["facts"]])
     if gave_up:
         reasons.append("the agent has handed it over")
     if guard.wants_money(text) and not money:
