@@ -43,7 +43,7 @@ def main() -> None:
             left = round((one["start"] - begin) / whole * WIDTH)
             long = max(1, round(one["seconds"] / whole * WIDTH))
             bar = " " * min(left, WIDTH - 1) + "█" * min(long, WIDTH - min(left, WIDTH - 1))
-            print(f"{one['program']:8}{one['step'][:28]:29}{one['seconds']:7.2f} s  {bar}")
+            print(f"{one['program']:10}{one['step'][:26]:27}{one['seconds']:7.2f} s  {bar}")
 
 
 if __name__ == "__main__":
