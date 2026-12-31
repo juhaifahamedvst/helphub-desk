@@ -25,7 +25,7 @@ class State(TypedDict, total=False):
     ticket: int
     account: str
     text: str
-    parts: list[dict[str, str]]
+    parts: list[Part]
     findings: Annotated[list[Finding], operator.add]
     used: Annotated[list[Used], operator.add]
     letters: Annotated[list[str], operator.add]
@@ -40,7 +40,7 @@ class Task(TypedDict):
     ticket: int
     account: str
     text: str
-    part: dict[str, str]
+    part: Part
 
 
 class Answer(BaseModel):
@@ -54,7 +54,7 @@ class Answer(BaseModel):
 async def sort(state: State) -> State:
     with watch.step("sort", ticket=state["ticket"]):
         parts, used = await agents.sort(state["text"])
-        return {"parts": [part.model_dump() for part in parts], "used": used}
+        return {"parts": parts, "used": used}
 
 
 def hand_out(state: State) -> list[Send] | Literal["to_person"]:
@@ -71,8 +71,8 @@ def hand_out(state: State) -> list[Send] | Literal["to_person"]:
 
 
 async def look(state: Task) -> State:
-    part = Part.model_validate(state["part"])
-    with watch.step(f"look: {part.who}", ticket=state["ticket"]):
+    part = state["part"]
+    with watch.step(f"look: {part['who']}", ticket=state["ticket"]):
         finding, used = await agents.look(state["ticket"], state["account"], state["text"], part)
         return {"findings": [finding], "used": used}
 

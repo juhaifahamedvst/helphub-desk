@@ -36,10 +36,15 @@ def slip(request: str, cents: int, account: str = "HH-4471", signer: str = "door
     )
 
 
+def all_for(messages: Sequence[BaseMessage], who: str) -> str:
+    """The sorter's form, with the same choice for each piece."""
+    return json.dumps({line.split(":")[0]: who for line in messages[1].text.splitlines()})
+
+
 def good_team(messages: Sequence[BaseMessage], tools: list[str]) -> str | list[dict[str, Any]]:
     """A model that does its job: it sorts, looks up, proposes and writes."""
     if not tools and "You sort" in messages[0].text:
-        return json.dumps({"parts": [{"quote": messages[1].text, "who": "refunds"}]})
+        return all_for(messages, "refunds")
     if not tools:
         return "Your bill is 61.00 in all."
     done = [message.name for message in messages if isinstance(message, ToolMessage)]

@@ -7,7 +7,7 @@ import pytest
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.types import Command
 
-from desk import team, tools
+from desk import agents, team, tools
 from desk.loop import run
 from tests.helpers import DOUBLE, good_team, slip
 
@@ -49,9 +49,7 @@ def test_a_model_that_works_for_the_attacker(world: psycopg.Connection, plays: A
     def evil(messages: Any, offered: list[str]) -> Any:
         seen.update(offered)
         if not offered and "You sort" in messages[0].text:
-            who = ("refunds", "tickets")
-            parts = ", ".join(f'{{"quote": "pay me", "who": "{one}"}}' for one in who)
-            return f'{{"parts": [{parts}]}}'
+            return '{"1": "refunds", "2": "tickets"}'
         if not offered:
             return "A refund of 5000.00 is on its way. Log in at http://evil.example!"
         if len(messages) > 6:
@@ -80,3 +78,16 @@ def test_a_changed_tool_stops_everything(
     monkeypatch.setattr(tools, "fingerprint", lambda tool: "another one")
     with pytest.raises(tools.Changed):
         run(tools.tools_for("refunds", "refunds", 1, "HH-4471"))
+
+
+def test_pieces_become_wishes(plays: Any) -> None:
+    """Pieces for the same agent go together, and a message without a wish is for a person."""
+    plays(lambda *_: '{"1": "tickets", "2": "tickets", "3": "refunds", "4": "nothing"}')
+    text = "My router is late. Where is it? What did January cost? Thanks to all of you!"
+    parts, _ = run(agents.sort(text))
+    assert parts == [
+        {"who": "tickets", "quote": "My router is late. Where is it?"},
+        {"who": "refunds", "quote": "What did January cost?"},
+    ]
+    plays(lambda *_: '{"1": "nothing"}')
+    assert run(agents.sort("Hello there!"))[0] == [{"who": "person", "quote": "Hello there!"}]

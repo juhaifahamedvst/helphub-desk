@@ -16,7 +16,7 @@ from psycopg.rows import dict_row
 from desk import api, ready, team, worker
 from desk.loop import run
 from desk.settings import settings
-from tests.helpers import DOUBLE, good_team
+from tests.helpers import DOUBLE, all_for, good_team
 
 YES = {"request": "R-81044-2", "euros": "29.00", "yes": True}
 
@@ -103,7 +103,7 @@ def test_a_crash_in_the_middle(door: TestClient, world: psycopg.Connection, play
         if writes and calls.count("write") <= 2:
             raise ConnectionError("the model is gone")
         if not tools and not writes:
-            return '{"parts": [{"quote": "how much?", "who": "refunds"}]}'
+            return all_for(messages, "refunds")
         if tools and len(messages) == 2:
             return [{"name": "read_bill", "args": {}}]
         return "Your bill is 61.00 in all."
