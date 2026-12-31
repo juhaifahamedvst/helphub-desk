@@ -128,7 +128,7 @@ def what_the_tools_said(messages: Sequence[BaseMessage]) -> Finding:
             found["trouble"] = f"{data['what']}, {data['euros']}: {ONLY_A_PERSON}"
         elif message.name == "propose_refund":
             found["request"] = data
-    if not (found["facts"] or "request" in found):
+    if not any(isinstance(m, ToolMessage) and m.status == "success" for m in messages):
         found["trouble"] = "nothing was looked up"
     return found
 
