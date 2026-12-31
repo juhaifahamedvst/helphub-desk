@@ -97,11 +97,16 @@ services:
       MODEL_THREADS: ${MODEL_THREADS:-0}
     networks: [data, counters, thinking]
     stop_grace_period: 300s # longer than the longest ticket
+    healthcheck: # the worker touches this file every five seconds, as soon as the model is awake
+      test: ["CMD", "python", "-c", "import os, sys, time; sys.exit(time.time() - os.path.getmtime('/tmp/worker-alive') > 30)"]
+      interval: 5s
+      start_period: 300s
     depends_on:
       migrate: { condition: service_completed_successfully }
       tickets: { condition: service_healthy }
       manual: { condition: service_healthy }
       refunds: { condition: service_healthy }
+      model: { condition: service_healthy }
 
   door: # signs the slips for paying. It never talks to a model or to a counter
     <<: *program

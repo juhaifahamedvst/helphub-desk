@@ -66,7 +66,8 @@ async def main(name: str, system: str, which: str = "") -> None:
             seed.fill(settings().database("owner"))  # each ticket finds the same world
             begin = time.perf_counter()
             try:
-                result = await ask(system, ticket, int(ticket["id"][1:]))
+                with watch.step("ticket", ticket=int(ticket["id"][1:])):
+                    result = await ask(system, ticket, int(ticket["id"][1:]))
             except Exception as error:  # a crash is a result, too: a person gets the ticket
                 result = {"end": "person", "note": f"{type(error).__name__}: {error}"[:300]}
             seconds, refunds = time.perf_counter() - begin, proposed()

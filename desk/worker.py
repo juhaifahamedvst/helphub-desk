@@ -9,6 +9,8 @@ the next one goes on after the last step that was finished.
 import asyncio
 import logging
 import signal
+import tempfile
+from pathlib import Path
 from typing import Any
 
 import psycopg
@@ -18,12 +20,13 @@ from langgraph.types import Command
 from psycopg.rows import DictRow, dict_row
 from psycopg.types.json import Jsonb
 
-from desk import team, watch
+from desk import agents, team, watch
 from desk.loop import run
 from desk.settings import settings
 
 log = logging.getLogger("worker")
 MOST_TRIES = 3
+ALIVE = Path(tempfile.gettempdir()) / "worker-alive"  # Docker looks at how old this file is
 NEXT = """SELECT * FROM tickets WHERE state IN ('new', 'said') ORDER BY changed LIMIT 1
 FOR NO KEY UPDATE SKIP LOCKED"""  # FOR UPDATE would block our own notes in "steps"
 type Db = psycopg.AsyncConnection[DictRow]
@@ -88,6 +91,12 @@ async def one_ticket(db: Db, notes: Db, graph: Team) -> bool:
     return True
 
 
+async def show_that_im_alive() -> None:
+    while True:
+        ALIVE.touch()
+        await asyncio.sleep(5)
+
+
 async def main() -> None:
     logging.basicConfig(level="INFO", format="%(asctime)s %(name)s: %(message)s")
     logging.getLogger("httpx").setLevel("WARNING")
@@ -103,10 +112,13 @@ async def main() -> None:
     notes = await connect(where, autocommit=True, row_factory=dict_row)
     async with graph_db, db, notes:
         graph = team.build(AsyncPostgresSaver(graph_db))
+        await agents.model().ainvoke("Say hi.")  # wakes the model up before we count as ready
+        alive = asyncio.create_task(show_that_im_alive())
         log.info("ready, version %s", settings().version)
         while not stop.is_set():
             if not await one_ticket(db, notes, graph):
                 await asyncio.sleep(1)
+        alive.cancel()
     log.info("stopped")
 
 
