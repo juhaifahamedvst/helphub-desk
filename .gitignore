@@ -1,0 +1,11 @@
+.env
+.venv/
+__pycache__/
+.ruff_cache/
+.mypy_cache/
+.pytest_cache/
+traces/
+backups/
+release.env
+releases.jsonl
+exam-result/
