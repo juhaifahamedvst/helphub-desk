@@ -53,9 +53,8 @@ def in_words(tool: str, data: dict[str, Any]) -> list[str]:
     if tool == "all_orders":
         lines = []
         for one in data["all_orders_of_this_customer"]:
-            status = one["status"].split(". ")[
-                0
-            ]  # what comes behind it, strangers may have written
+            # Only the first sentence: what comes behind it, strangers may have written.
+            status = one["status"].split(". ")[0]
             lines.append(f"Your {one['item']}, order {one['order']}: {status}.")
         return lines
     if tool == "line_status":
@@ -70,12 +69,11 @@ def in_words(tool: str, data: dict[str, Any]) -> list[str]:
 
 def about_orders_and_lines(message: str, facts: list[str]) -> str:
     """These sentences are always the same, so no model has to write them."""
-    asked = set(ORDER.findall(message))
-    said = [
-        fact
-        for fact in facts
-        if not asked or not ORDER.search(fact) or asked & set(ORDER.findall(fact))
-    ]
+    asked, said = set(ORDER.findall(message)), []
+    for fact in facts:
+        codes = set(ORDER.findall(fact))
+        if not (asked and codes) or asked & codes:  # no other orders, if they ask about one
+            said.append(fact)
     missing = sorted(asked - set(ORDER.findall(" ".join(facts))))
     said += [f"We can't find order {code} among your orders." for code in missing]
     return "\n".join(said) or "We can't find an order of yours."
