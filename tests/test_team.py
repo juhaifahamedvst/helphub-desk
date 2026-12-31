@@ -89,5 +89,7 @@ def test_pieces_become_wishes(plays: Any) -> None:
         {"who": "tickets", "quote": "My router is late. Where is it?"},
         {"who": "refunds", "quote": "What did January cost?"},
     ]
+    plays(lambda *_: '{"1": "manual"}')  # it thinks of the PUK code, but there's an order code
+    assert run(agents.sort("Where is my SIM card? HH-2028-0511874"))[0][0]["who"] == "tickets"
     plays(lambda *_: '{"1": "nothing"}')
     assert run(agents.sort("Hello there!"))[0] == [{"who": "person", "quote": "Hello there!"}]

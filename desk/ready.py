@@ -38,5 +38,5 @@ async def lost_tickets() -> tuple[int, list[int]]:
 if __name__ == "__main__":
     logging.basicConfig(level="WARNING")
     waiting, lost = run(lost_tickets())
-    print(f"{waiting} tickets are waiting for a team lead, {len(lost)} would be lost", *lost)
+    print(f"waiting for a team lead: {waiting}, would be lost: {len(lost)}", *lost)
     sys.exit(1 if lost else 0)

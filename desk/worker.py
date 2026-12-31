@@ -63,6 +63,8 @@ async def work_on(db: Db, notes: Db, graph: Team, ticket: DictRow) -> None:
                 name = "waits for a team lead" if name == "__interrupt__" else name
                 await notes.execute("INSERT INTO steps VALUES (DEFAULT, %s, %s)", (number, name))
     now = await graph.aget_state(thread(number))
+    if not (now.interrupts or "end" in now.values):
+        raise LookupError("the graph has stopped, but not at an end. Was a step renamed?")
     question = now.interrupts[0].value if now.interrupts else None
     state = "waiting" if question else {"reply": "answered"}.get(now.values["end"], "person")
     await db.execute(

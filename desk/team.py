@@ -79,7 +79,7 @@ async def look(state: Task) -> State:
 
 async def write(state: State) -> State:
     with watch.step("write", ticket=state["ticket"]):
-        draft, used = await agents.write(state["findings"])
+        draft, used = await agents.write(state["text"], state["findings"])
         return {"draft": guard.without_money(draft), "used": used}
 
 
