@@ -14,6 +14,7 @@ from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from psycopg.rows import dict_row
 
 from desk import api, ready, team, worker
+from desk.forget import forget
 from desk.loop import run
 from desk.settings import settings
 from tests.helpers import DOUBLE, all_for, good_team
@@ -147,6 +148,30 @@ def test_a_release_that_would_lose_a_ticket(
     exec(compile(text, "newer", "exec"), newer.__dict__)
     monkeypatch.setattr(ready.team, "build", newer.build)
     assert len(run(ready.lost_tickets())[1]) == 1
+
+
+def test_old_tickets_are_forgotten(door: TestClient, world: psycopg.Connection, plays: Any) -> None:
+    plays(good_team)
+    come_in(door, "ben")
+    for _ in range(3):
+        door.post("/tickets", json={"account": "HH-4471", "text": DOUBLE})
+    work(times=3)
+    world.execute("UPDATE desk.tickets SET changed = now() - interval '91 days'")
+    world.execute("UPDATE desk.tickets SET state = 'answered' WHERE ticket % 3 = 0")
+
+    async def clean() -> int:
+        where = settings().database("worker")
+        more: Any = {"autocommit": True, "row_factory": dict_row}
+        connect = psycopg.AsyncConnection.connect
+        async with (
+            await connect(where, options="-c search_path=graph", **more) as graph_db,
+            await connect(where, **more) as db,
+        ):
+            return await forget(db, AsyncPostgresSaver(graph_db))
+
+    assert run(clean()) == 1  # the other two are old, too, but they're still waiting
+    left = world.execute("SELECT count(DISTINCT thread_id) FROM graph.checkpoints").fetchone()
+    assert left == (2,)
 
 
 def test_the_door(door: TestClient) -> None:

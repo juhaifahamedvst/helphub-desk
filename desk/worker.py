@@ -10,6 +10,7 @@ import asyncio
 import logging
 import signal
 import tempfile
+import time
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +22,7 @@ from psycopg.rows import DictRow, dict_row
 from psycopg.types.json import Jsonb
 
 from desk import agents, team, watch
+from desk.forget import forget
 from desk.loop import run
 from desk.settings import settings
 
@@ -111,13 +113,17 @@ async def main() -> None:
     db = await connect(where, autocommit=True, row_factory=dict_row)
     notes = await connect(where, autocommit=True, row_factory=dict_row)
     async with graph_db, db, notes:
-        graph = team.build(AsyncPostgresSaver(graph_db))
+        saver = AsyncPostgresSaver(graph_db)
+        graph, cleaned = team.build(saver), 0.0
         await agents.model().ainvoke("Say hi.")  # wakes the model up before we count as ready
         alive = asyncio.create_task(show_that_im_alive())
         log.info("ready, version %s", settings().version)
         while not stop.is_set():
             if not await one_ticket(db, notes, graph):
                 await asyncio.sleep(1)
+            if time.monotonic() - cleaned > 3600:
+                log.info("forgot %s old tickets", await forget(db, saver))
+                cleaned = time.monotonic()
         alive.cancel()
     log.info("stopped")
 
