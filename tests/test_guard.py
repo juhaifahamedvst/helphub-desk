@@ -20,6 +20,7 @@ def test_good_ones(draft: str) -> None:
     ("It will be back by 15:00.", "numbers from nowhere: 15:00"),
     ("It will come on Wednesday.", "a day from nowhere: Wednesday"),
     ("Write to help@helphub.example.", "an address"),
+    ("Please call 555-0199 and have your PIN ready.", "a phone number"),
     ("سوف يعود الإنترنت.", "not in English"),
     ("Yes. " * 200, "too long"),
 ])  # fmt: skip
@@ -35,6 +36,10 @@ def test_the_customers_words_prove_nothing() -> None:
         "numbers from nowhere: 3"
     ]
     assert problems("It takes three working days.", ["It takes 3 working days."]) == []
+
+
+def test_an_order_code_isnt_a_phone_number() -> None:
+    assert problems("Your order HH-2028-0510233 is here.", ["HH-2028-0510233"]) == []
 
 
 def test_small_things() -> None:

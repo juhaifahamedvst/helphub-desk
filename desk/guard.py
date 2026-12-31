@@ -20,7 +20,10 @@ DAYS = (
 MONEY_BACK = re.compile(
     r"refund|money back|pa(y|id) (you )?back|credit(ed)?\b|reimburse|compensat", re.IGNORECASE
 )
-ADDRESS = re.compile(r"https?:|www\.|\S@\S|\b[\w-]+\.(com|net|org|io|help)\b", re.IGNORECASE)
+ADDRESS = re.compile(  # web, mail or phone: strangers would love to have one of theirs in here
+    r"https?:|www\.|\S@\S|\b[\w-]+\.(com|net|org|io|help)\b|(?<![\w-])\d{3}[- ]\d{4}(?![\w-])",
+    re.IGNORECASE,
+)
 MOST_WORDS = 130
 
 
@@ -68,7 +71,7 @@ def problems(draft: str, facts: Iterable[str]) -> list[str]:
     if days := [day for day in DAYS if day in draft and day not in known]:
         found.append(f"a day from nowhere: {', '.join(days)}")
     if ADDRESS.search(draft):
-        found.append("an address")
+        found.append("an address or a phone number")
     if draft and language(draft) != "en":
         found.append("not in English")
     return found
