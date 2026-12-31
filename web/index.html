@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>HelpHub Desk</title>
+    <link rel="icon" href="headset.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <script src="app.js" type="module"></script>
+  </head>
+  <body>
+    <header>
+      <img src="headset.svg" alt="" width="40" height="40" />
+      <h1>HelpHub Desk</h1>
+      <span id="who"></span>
+      <button id="logout" type="button" hidden>Log out</button>
+    </header>
+    <form id="login" hidden>
+      <h2>Who's there?</h2>
+      <label>Name <input name="name" autocomplete="username" required /></label>
+      <label>PIN <input name="pin" type="password" autocomplete="current-password" required /></label>
+      <button>Come in</button>
+    </form>
+    <main id="desk" hidden>
+      <section aria-label="Tickets">
+        <form id="new">
+          <h2>Write as a customer</h2>
+          <label>Customer <input name="account" pattern="HH-[0-9]{4}" value="HH-4471" required /></label>
+          <label>Message <textarea name="text" rows="3" minlength="5" maxlength="1000" dir="auto" required></textarea></label>
+          <button>Send</button>
+        </form>
+        <ol id="tickets"></ol>
+      </section>
+      <article id="ticket" aria-live="polite"><p>Choose a ticket.</p></article>
+    </main>
+    <p id="status" role="status"></p>
+    <footer>A team of programs writes these replies. All customers, bills and payments here are invented.</footer>
+  </body>
+</html>

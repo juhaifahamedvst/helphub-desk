@@ -1,0 +1,136 @@
+# HelpHub's server. Start it with scripts/deploy.py, not by hand.
+name: helphub-prod
+
+x-program: &program
+  image: ${IMAGE:-not-deployed-yet}
+  init: true # so that a program hears "please stop" from its first second on (Chapter 85)
+  restart: unless-stopped
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  volumes: ["traces:/app/traces"]
+  depends_on: { migrate: { condition: service_completed_successfully } }
+
+x-counter: &counter
+  <<: *program
+  networks: [data, counters]
+  healthcheck: # a counter that says "401, no pass" is a healthy one
+    test: ["CMD", "python", "-c", "import httpx, sys; sys.exit(httpx.post('http://127.0.0.1:8000/mcp').status_code >= 500)"]
+    interval: 5s
+    start_period: 30s
+
+x-places: &places
+  DB_HOST: db
+  DB_PORT: "5432"
+  LISTEN: "0.0.0.0"
+  TICKETS_URL: http://tickets:8000/mcp
+  MANUAL_URL: http://manual:8000/mcp
+  REFUNDS_URL: http://refunds:8000/mcp
+  DESK_PUBLIC: ${DESK_PUBLIC}
+  DOOR_PUBLIC: ${DOOR_PUBLIC}
+
+services:
+  db:
+    image: postgres:19.0
+    environment: { POSTGRES_PASSWORD: "${OWNER_PASSWORD}", POSTGRES_DB: helphub }
+    volumes: ["desk:/var/lib/postgresql"]
+    networks: [data]
+    stop_grace_period: 60s
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "helphub"]
+      interval: 5s
+
+  model:
+    image: ollama/ollama:0.40.26
+    environment: { OLLAMA_KEEP_ALIVE: "-1", OLLAMA_NUM_PARALLEL: "1" }
+    volumes: ["models:/root/.ollama"]
+    networks: [thinking]
+    restart: unless-stopped
+    healthcheck: { test: ["CMD", "ollama", "list"], interval: 10s }
+
+  fetch-model: # once:  docker compose -f compose.prod.yaml run --rm fetch-model
+    image: ollama/ollama:0.40.26
+    profiles: [setup]
+    entrypoint: ["sh", "-c", "ollama serve & sleep 3; ollama pull qwen3:4b-instruct"]
+    volumes: ["models:/root/.ollama"]
+    networks: [outside]
+
+  migrate: # runs first and ends. Only this one knows the owner's password
+    image: ${IMAGE:-not-deployed-yet}
+    command: ["python", "-m", "desk.migrate"]
+    environment:
+      <<: *places
+      OWNER_PASSWORD: ${OWNER_PASSWORD}
+      TICKETS_PASSWORD: ${TICKETS_PASSWORD}
+      MANUAL_PASSWORD: ${MANUAL_PASSWORD}
+      REFUNDS_PASSWORD: ${REFUNDS_PASSWORD}
+      WORKER_PASSWORD: ${WORKER_PASSWORD}
+      DOOR_PASSWORD: ${DOOR_PASSWORD}
+    networks: [data]
+    depends_on: { db: { condition: service_healthy } }
+
+  tickets:
+    <<: *counter
+    command: ["python", "-m", "desk.counters.tickets"]
+    environment: { <<: *places, TICKETS_PASSWORD: "${TICKETS_PASSWORD}" }
+
+  manual:
+    <<: *counter
+    command: ["python", "-m", "desk.counters.manual"]
+    environment: { <<: *places, MANUAL_PASSWORD: "${MANUAL_PASSWORD}" }
+
+  refunds:
+    <<: *counter
+    command: ["python", "-m", "desk.counters.refunds"]
+    environment: { <<: *places, REFUNDS_PASSWORD: "${REFUNDS_PASSWORD}" }
+
+  worker: # talks to the model. It can sign passes for looking and proposing, never for paying
+    <<: *program
+    command: ["python", "-m", "desk.worker"]
+    environment:
+      <<: *places
+      WORKER_PASSWORD: ${WORKER_PASSWORD}
+      DESK_PRIVATE: ${DESK_PRIVATE}
+      MODEL_HOST: http://model:11434
+      MODEL_THREADS: ${MODEL_THREADS:-0}
+    networks: [data, counters, thinking]
+    stop_grace_period: 300s # longer than the longest ticket
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      tickets: { condition: service_healthy }
+      manual: { condition: service_healthy }
+      refunds: { condition: service_healthy }
+
+  door: # signs the slips for paying. It never talks to a model or to a counter
+    <<: *program
+    environment:
+      <<: *places
+      DOOR_PASSWORD: ${DOOR_PASSWORD}
+      DOOR_PRIVATE: ${DOOR_PRIVATE}
+      SECRET: ${SECRET}
+      SECURE_COOKIE: ${SECURE_COOKIE:-true}
+    ports: ["127.0.0.1:8091:8000"]
+    networks: [data, outside]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 5s
+      start_period: 20s
+
+  tunnel: # a public address for a demonstration:  dc up tunnel  (and Ctrl+C when it's over)
+    image: cloudflare/cloudflared:2026.12.2
+    profiles: [public]
+    command: ["tunnel", "--no-autoupdate", "--url", "http://door:8000"]
+    networks: [outside]
+
+networks: # an internal network has no way out to the internet, and no way in
+  data: { internal: true }
+  counters: { internal: true }
+  thinking: { internal: true }
+  outside:
+
+volumes:
+  desk:
+  models:
+  traces:

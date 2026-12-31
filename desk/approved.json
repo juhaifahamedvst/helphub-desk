@@ -1,0 +1,13 @@
+{
+  "tickets": {
+    "all_orders": "c0adfb499f8e",
+    "line_status": "10e4d39d135f"
+  },
+  "manual": {
+    "search_manual": "ecec2d5912f8"
+  },
+  "refunds": {
+    "read_bill": "4a61cafbe77c",
+    "propose_refund": "da70faa59786"
+  }
+}
