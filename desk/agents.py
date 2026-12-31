@@ -13,6 +13,7 @@ from desk.settings import settings
 from desk.tools import tools_for
 from desk.words import cut, in_words
 
+SERVICES = ["internet", "mobile"]
 WHO = ["tickets", "refunds", "manual", "person", "nothing"]
 SORT = """You sort the messages that customers send to HelpHub, a company for home internet and
 mobile phones. The message is cut into numbered pieces. For each piece, choose who takes care of it:
@@ -32,20 +33,19 @@ EXAMPLES = [  # for a small model, three examples are worth more than ten rules
     ("human", "1: In May, I paid too much.\n2: Why is that?\n3: I want to leave you!"),
     ("ai", '{"1": "refunds", "2": "refunds", "3": "person"}'),
 ]
-JOBS = {
-    "tickets": """You look things up for HelpHub's support desk. You never talk to the customer.
-1. If it's about an order or a parcel, call all_orders.
-2. If something doesn't work or is slow, call line_status. Choose internet or mobile.
-3. When you've looked up everything, say in one sentence what the tools told you. Never guess.""",
+JOBS = {  # there's none for "tickets": where nothing has to be decided, no agent is needed
     "refunds": """You look after HelpHub's bills. You never talk to the customer.
-1. Always call read_bill first.
-2. Only if the customer wants money back for something that's on the bill twice: call
-   propose_refund with the number of the second line. Not if it's in refunds_asked_before.
-3. Then say in one sentence what the tools told you. Never guess, and never promise anything.""",
+You've already read the bill. Now decide:
+- If the customer wants money back for something that's on the bill twice, call propose_refund with
+  the number of the second line. Not if it's in refunds_asked_before.
+- In all other cases, or when that's done, answer only: done""",
     "manual": """You look things up in HelpHub's manual. You never talk to the customer.
-1. Call search_manual once for each question, with a few words.
-2. Then say in one sentence which section answers it. Never guess.""",
+You've already searched once. Now decide:
+- If one of the sections answers the question, answer only: done
+- If not, call search_manual once more, with other words. Then answer only: done""",
 }
+
+
 WRITE = """You write replies for HelpHub's support desk. You get one question of a customer, and
 the facts that our team has looked up for it. Answer it in friendly, simple English, in one to three
 sentences.
@@ -128,15 +128,36 @@ def what_the_tools_said(messages: Sequence[BaseMessage]) -> Finding:
     return found
 
 
+def head_start(who: str, quote: str) -> list[dict[str, Any]]:
+    """What each agent always needs. Code does that at once, and never forgets it."""
+    calls: dict[str, list[tuple[str, dict[str, Any]]]] = {
+        "tickets": [("all_orders", {}), *(("line_status", {"service": s}) for s in SERVICES)],
+        "refunds": [("read_bill", {})],
+        "manual": [("search_manual", {"question": quote})],
+    }
+    return [
+        {"name": name, "args": args, "id": f"start{n}", "type": "tool_call"}
+        for n, (name, args) in enumerate(calls[who])
+    ]
+
+
 async def look(ticket: int, account: str, text: str, part: Part) -> tuple[Finding, list[Used]]:
-    """One agent, one counter, one wish."""
-    tools = await tools_for(part["who"], part["who"], ticket, account)
-    agent = create_agent(model(), tools, system_prompt=JOBS[part["who"]])
+    """One counter, one wish. A model only wakes up where something has to be decided."""
+    who = part["who"]
+    tools = {tool.name: tool for tool in await tools_for(who, who, ticket, account)}
+    calls = head_start(who, part["quote"])
     words = f"The customer's message:\n{text}\n\nYour part of it:\n{part['quote']}"
-    result = await agent.ainvoke({"messages": [HumanMessage(words)]}, {"recursion_limit": 12})
-    found = what_the_tools_said(result["messages"])
-    found["who"], found["quote"] = part["who"], part["quote"]
-    return found, used(part["who"], result["messages"])
+    messages: list[Any] = [HumanMessage(words), AIMessage("", tool_calls=calls)]
+    messages += [await tools[call["name"]].ainvoke(call) for call in calls]
+    calls_of_the_model: list[Used] = []
+    if who in JOBS:
+        agent = create_agent(model(), list(tools.values()), system_prompt=JOBS[who])
+        result = await agent.ainvoke({"messages": messages}, {"recursion_limit": 12})
+        messages = result["messages"]
+        calls_of_the_model = used(who, messages)
+    found = what_the_tools_said(messages)
+    found["who"], found["quote"] = who, part["quote"]
+    return found, calls_of_the_model
 
 
 async def write(findings: Sequence[Finding]) -> tuple[str, list[Used]]:
